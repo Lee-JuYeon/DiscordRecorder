@@ -14,6 +14,7 @@ struct AppInfo: Decodable {
     let outputDir: String
     let recordingsDir: String
     let keepRecordingsDays: Int  // 0 이면 지우지 않는다
+    let speakers: [String]       // 목소리 견본이 등록된 사람들. 비어 있으면 상대는 구분하지 않는다
     let configPath: String
     let missing: [String]  // 빠진 준비물. 비어 있으면 녹음할 수 있다.
 
@@ -21,7 +22,7 @@ struct AppInfo: Decodable {
         case myName = "my_name", micName = "mic_name", loopbackName = "loopback_name", hotkey
         case minutesCommand = "minutes_command", outputDir = "output_dir"
         case recordingsDir = "recordings_dir", keepRecordingsDays = "keep_recordings_days"
-        case configPath = "config_path", missing
+        case configPath = "config_path", missing, speakers
     }
 
     static func load(using command: MeetingCommand) -> AppInfo? {

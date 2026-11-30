@@ -7,6 +7,7 @@
     meeting restore    오디오 설정만 평소 상태로 되돌리기 (녹음이 비정상 종료됐을 때)
     meeting install    메뉴 막대 앱 설치 (전역 단축키 + 상태 아이콘). uninstall 로 해제 (menubar.py 참고)
     meeting press      단축키를 누른 것과 같은 신호 보내기 (설치 확인용)
+    meeting voice setup|add|list|remove   '상대' 쪽을 사람별로 나누기 위한 목소리 견본 관리 (voices.py 참고)
     meeting info       현재 설정을 JSON 으로 출력 (메뉴 막대 앱이 읽는다)
     meeting process <녹음 이름> [시작시각]   이미 있는 녹음으로 전사·회의록만 다시 만들기
                        (녹음 이름 = recordings/2026-11-30_143700 처럼 .me.flac 앞부분)
@@ -40,6 +41,7 @@ import minutes
 import recorder
 import retention
 import transcribe
+import voices
 
 
 def notify(message: str) -> None:
@@ -98,6 +100,16 @@ def stop() -> int:
     return 0
 
 
+def _speaker_legend() -> str:
+    """회의록 머리말에 넣는 화자 표시 설명. 읽는 사람이 이름을 얼마나 믿어도 되는지 알 수 있게 한다."""
+    mine = f"**{config.MY_NAME}** = 내 마이크"
+    if not config.SPEAKERS:
+        return f"{mine}, **{config.OTHERS_NAME}** = 나머지 참석자 전원(구분 안 됨)"
+    names = ", ".join(f"**{name}**" for name in config.SPEAKERS)
+    return (f"{mine}, {names} = 목소리 견본과 비교한 자동 추정(틀릴 수 있음), "
+            f"**{config.OTHERS_NAME}** = 누구인지 판단하지 못한 발언")
+
+
 def _finish(ok: bool, message: str, path: Path | None = None) -> None:
     """작성 중 표시를 지우고 결과를 남긴다. 메뉴 막대 표시가 이 파일을 읽는다."""
     config.STATE_DIR.mkdir(exist_ok=True)
@@ -146,7 +158,7 @@ def process(base: Path, started_at: datetime) -> int:
         "",
         f"- 시작: {started_at:%Y-%m-%d %H:%M}",
         f"- 길이: 약 {duration_min}분",
-        f"- 화자 표시: **{config.MY_NAME}** = 내 마이크, **{config.OTHERS_NAME}** = 나머지 참석자 전원(구분 안 됨)",
+        "- 화자 표시: " + _speaker_legend(),
         f"- 녹음 원본: `{base}.me.flac`, `{base}.others.flac`",
     ]
     if warnings:
@@ -183,6 +195,26 @@ def menubar_command(action) -> int:
     return 0
 
 
+def voice_command(arguments: list[str]) -> int:
+    action = arguments[0] if arguments else "list"
+    try:
+        if action == "setup":
+            print(voices.setup())
+        elif action == "add" and len(arguments) >= 3:
+            print(voices.add(arguments[1], arguments[2], arguments[3:]))
+        elif action == "remove" and len(arguments) == 2:
+            print(voices.remove(arguments[1]))
+        elif action == "list":
+            print(voices.listing())
+        else:
+            print(voices.__doc__)
+            return 2
+    except voices.VoiceError as error:
+        print(error)
+        return 1
+    return 0
+
+
 def info() -> int:
     """메뉴 막대 앱이 메뉴에 보여 줄 값. 항목 이름은 menubar/AppInfo.swift 와 짝이다."""
     print(json.dumps({
@@ -194,6 +226,7 @@ def info() -> int:
         "output_dir": str(config.OUTPUT_DIR),
         "recordings_dir": str(config.RECORDINGS_DIR),
         "keep_recordings_days": config.KEEP_RECORDINGS_DAYS,
+        "speakers": list(config.SPEAKERS),
         "config_path": str(config.USER_CONFIG),
         "missing": config.missing_requirements(),
     }, ensure_ascii=False))
@@ -243,6 +276,8 @@ def main(argv: list[str]) -> int:
         return menubar_command(menubar.press)
     if command == "info":
         return info()
+    if command == "voice":
+        return voice_command(argv[2:])
     if command == "process" and len(argv) >= 3:
         base = Path(argv[2]).resolve()
         if len(argv) > 3:

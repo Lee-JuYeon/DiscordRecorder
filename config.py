@@ -46,6 +46,9 @@ _DEFAULTS = {
     "minutes_command": _DEFAULT_MINUTES_COMMAND,
     # 완성된 회의록 md 를 둘 폴더
     "output_dir": "~/Desktop",
+    # '상대' 쪽 발언에 이름을 붙이기 위한 목소리 견본. {"이름": "voices/이름.wav"}
+    # 직접 고치지 말고 `meeting voice add` 로 등록한다. 비어 있으면 상대는 전부 others_name 으로 나온다.
+    "speakers": {},
     # 녹음 원본을 며칠 동안 남겨 둘지. 이 날수가 지난 녹음은 다음 회의록을 만들 때 지운다. 0 이면 지우지 않는다.
     "keep_recordings_days": 30,
     # 녹음 시작/종료 전역 단축키. `meeting install` 로 등록한다.
@@ -87,6 +90,10 @@ MINUTES_COMMAND: list[str] = shlex.split(_values["minutes_command"])
 OUTPUT_DIR = Path(_values["output_dir"]).expanduser()
 HOTKEY: str = _values["hotkey"]
 KEEP_RECORDINGS_DAYS: int = int(_values["keep_recordings_days"])
+# 견본 경로는 이 폴더 기준 상대 경로로 적혀 있을 수 있다.
+SPEAKERS: dict[str, Path] = {
+    name: (ROOT / Path(path).expanduser()) for name, path in _values["speakers"].items()
+}
 
 # ── 실행 파일 ─────────────────────────────────────────────────────────
 AUDIOCTL = ROOT / "bin" / "audioctl"   # audioctl.swift 를 빌드한 것 (setup.sh)

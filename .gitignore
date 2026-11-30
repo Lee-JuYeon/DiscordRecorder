@@ -4,6 +4,10 @@ config.json
 recordings/
 # 오디오 상태 저장 파일 (장치 고유 번호가 들어 있다)
 state/
+# 목소리 견본 — 개인 정보이므로 절대 올리지 않는다
+voices/
+# 목소리 구분용 격리 환경 (meeting voice setup)
+.venv/
 # 빌드 결과
 bin/
 __pycache__/

@@ -30,7 +30,7 @@ This tool ships with no AI account or key. **It calls whatever agent is logged i
 - `sox`, `ffmpeg`, `whisper-cpp` (Homebrew)
 - Xcode command line tools (`swiftc`)
 - A command-line AI agent to write the minutes. The default is [Claude Code](https://claude.com/claude-code), logged in. You can swap it.
-- Python 3.9 or later (no extra packages)
+- Python 3.9 or later (no extra packages for the basics; `sherpa-onnx` and `numpy` only if you use speaker naming)
 
 ## Install
 
@@ -75,6 +75,31 @@ The default language is Korean, and `minutes_prompt.md` is written in Korean. Fo
 - The default runs Claude Code once with all tools turned off. Add `--model <name>` to pick a model.
 - For another agent, check how that tool takes a prompt on standard input.
 - `./meeting status` tells you whether the command was found.
+
+## Telling the other participants apart (optional)
+
+By default everyone on the other side shows up as one speaker. If you register a voice sample for each person, each utterance gets a name.
+
+```
+./meeting voice setup
+./meeting voice add Minsu recordings/2026-12-03_200012 2:01-2:07 2:17-2:19
+./meeting voice add Jiyoung recordings/2026-12-03_200012 0:58-1:11
+```
+
+1. Run `voice setup` once. It installs `sherpa-onnx` and `numpy` into an isolated environment inside this folder (`.venv`) and downloads a 38 MB model. Your system Python is left alone.
+2. Record one meeting, then look at the timestamps in the transcript at the bottom of the minutes and pick spans where that person speaks alone and clearly.
+3. Register them with `voice add <name> <recording name> <span>...`. A span is `m:ss-m:ss` or `seconds-seconds`, and you can give several. Ten to thirty seconds in total is enough.
+4. Names appear from the next meeting on. To redo an existing recording, run `./meeting process recordings/<name>`.
+
+`./meeting voice list` shows who is registered, and `./meeting voice remove <name>` deletes a sample.
+
+Things to know:
+
+- **It is an automatic guess.** On a broadcast conversation between one man and one woman, 44 of 45 utterances were labelled correctly. Expect more mistakes between people with similar voices.
+- A span where two people talk at once is assigned to one of them.
+- An utterance that is not close enough to anyone stays as the generic "others" name. Speech from unregistered people ends up there too.
+- The minutes header says the names are an automatic guess from voice samples.
+- Voice samples are stored in `voices/` and are not committed to git. Tell people before you register their voice.
 
 ## Menu bar app and hotkey
 
@@ -125,13 +150,14 @@ Notes:
 | `./meeting status` | Shows readiness, recording state, and saved audio states |
 | `./meeting install` / `uninstall` | Installs or removes the menu bar app (hotkey + status icon) |
 | `./meeting press` | Sends the same signal as pressing the hotkey (to check the install) |
+| `./meeting voice setup` / `add` / `list` / `remove` | Manages voice samples for telling the other participants apart |
 | `./meeting restore` | Restores the normal audio settings only (after an abnormal exit) |
 | `./meeting process recordings/<name>` | Rebuilds the transcript and minutes from an existing recording |
 
 ## Things to know
 
 - **Every sound your Mac plays is recorded on the "others" side.** A video or music playing during the meeting ends up in the transcript.
-- **There are only two speakers: you and everyone else.** Other participants are mixed into one track and are not told apart.
+- **By default there are two speakers: you and everyone else.** Other participants are recorded mixed into one file. To tell them apart, register voice samples (see "Telling the other participants apart").
 - **On speakers, the other side's voice also reaches your microphone**, so the same words can be transcribed twice. Use earphones or a headset.
 - **The volume keys do not work on the bundled output device.** Adjust the volume inside the call app during the meeting.
 - **Nobody else sees a recording indicator.** Tell the participants before you record. Consent may be legally required where you live.
@@ -148,6 +174,8 @@ Notes:
 | `menubar/` | Menu bar app source (hotkey, status icon, menu) |
 | `menubar.py` | Builds the menu bar app and registers it as a login item |
 | `transcribe.py` | whisper.cpp transcription and time-ordered merge |
+| `speakers.py` / `voices.py` | Names the other side's utterances from voice samples; sample registration |
+| `retention.py` | Prunes old recordings |
 | `minutes.py` | Writes the minutes with the configured AI agent command |
 | `config.py` | Defaults and `config.json` loading |
 

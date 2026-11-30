@@ -11,6 +11,7 @@ from pathlib import Path
 
 import config
 import recorder
+import speakers
 
 
 def _to_wav(audio: Path, wav: Path) -> None:
@@ -72,8 +73,14 @@ def transcribe(base: Path, on_step=lambda speaker: None) -> tuple[list[dict], li
             if peak_db(wav) < config.SILENT_TRACK_DB:
                 warnings.append(f"'{speaker}' 쪽 소리가 거의 녹음되지 않았습니다. 장치 연결을 확인하세요.")
                 continue
-            for segment in _whisper(wav):
-                utterances.append({"speaker": speaker, **segment})
+            segments = _whisper(wav)
+            names = [speaker] * len(segments)
+            if track == recorder.TRACK_OTHERS and config.SPEAKERS and segments:
+                names, trouble = _name_others(wav, segments)
+                if trouble:
+                    warnings.append(trouble)
+            for name, segment in zip(names, segments):
+                utterances.append({"speaker": name, **segment})
         finally:
             # 전사용 wav 는 원본 flac 보다 크고, 원본에서 언제든 다시 만들 수 있으므로 바로 지운다.
             # 전사 결과(json)는 작아서 남겨 둔다.
@@ -81,6 +88,22 @@ def transcribe(base: Path, on_step=lambda speaker: None) -> tuple[list[dict], li
 
     utterances.sort(key=lambda u: u["start_ms"])
     return _join_same_speaker(utterances), warnings
+
+
+def _name_others(wav: Path, segments: list[dict]) -> tuple[list[str], str | None]:
+    """'상대' 쪽 조각마다 등록된 사람 이름을 붙인다. 판단하지 못한 조각은 others_name 으로 둔다.
+
+    목소리 구분은 선택 기능이므로, 준비가 안 됐거나 실패해도 전사를 멈추지 않고 경고만 남긴다.
+    """
+    fallback = [config.OTHERS_NAME] * len(segments)
+    trouble = speakers.problem()
+    if trouble:
+        return fallback, trouble
+    try:
+        labels = speakers.label_segments(wav, segments)
+    except Exception as error:  # 견본 파일이 없거나 깨진 경우 등
+        return fallback, f"목소리 구분에 실패해 전부 '{config.OTHERS_NAME}'(으)로 표시했습니다: {error}"
+    return [label or config.OTHERS_NAME for label in labels], None
 
 
 def _join_same_speaker(utterances: list[dict], max_gap_ms: int = 2000, max_length_ms: int = 30000) -> list[dict]:

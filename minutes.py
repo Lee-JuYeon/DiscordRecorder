@@ -16,10 +16,21 @@ class MinutesError(RuntimeError):
     pass
 
 
+def _speaker_note() -> str:
+    """전사본의 화자 표시를 얼마나 믿어도 되는지 에이전트에게 알려 주는 문장."""
+    if not config.SPEAKERS:
+        return (f'- "{config.OTHERS_NAME}"는 나머지 참석자 전원이 섞인 것이라 누가 말했는지 알 수 없다.')
+    names = ", ".join(f'"{name}"' for name in config.SPEAKERS)
+    return (f"- {names}은(는) 목소리를 견본과 비교해 자동으로 붙인 이름이다. 대부분 맞지만 틀릴 수 있다. "
+            "특히 짧은 말과 두 사람이 겹쳐 말한 곳이 그렇다. 앞뒤 흐름상 분명히 어긋나면 그 점을 적는다.\n"
+            f'- "{config.OTHERS_NAME}"는 누구 목소리인지 판단하지 못한 발언이다.')
+
+
 def write_minutes(transcript_markdown: str) -> str:
     # 양식 파일에 마크다운 중괄호가 있어도 깨지지 않게 format 대신 replace 를 쓴다.
     prompt = (config.MINUTES_PROMPT.read_text()
               .replace("{my_name}", config.MY_NAME)
+              .replace("{speaker_note}", _speaker_note())
               .replace("{others_name}", config.OTHERS_NAME)
               .replace("{transcript}", transcript_markdown))
     if not config.MINUTES_TOOL:

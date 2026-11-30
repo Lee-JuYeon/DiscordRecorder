@@ -84,6 +84,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         submenu.addItem(label("단축키: \(info.hotkey)"))
         submenu.addItem(label("회의록 에이전트: \(shorten(info.minutesCommand, limit: 44))"))
         submenu.addItem(label("회의록 폴더: \(shorten(info.outputDir))"))
+        submenu.addItem(label("목소리 구분: " + (info.speakers.isEmpty ? "등록 없음" : info.speakers.joined(separator: ", "))))
         submenu.addItem(label(info.keepRecordingsDays > 0 ? "녹음 보관: \(info.keepRecordingsDays)일" : "녹음 보관: 지우지 않음"))
         submenu.addItem(.separator())
         submenu.addItem(action("설정 파일 열기…", #selector(openConfig)))

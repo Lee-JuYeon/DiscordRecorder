@@ -1,5 +1,10 @@
 #!/bin/zsh
-# 단축키·터미널 어디서 실행해도 meeting.py 를 돌리는 얇은 실행 파일.
-# 단축키 도구는 PATH 가 거의 비어 있어서 Homebrew 위치를 직접 더한다.
+# 단축키·메뉴 막대·터미널 어디서 실행해도 meeting.py 를 돌리는 얇은 실행 파일.
+# 메뉴 막대 앱은 PATH 가 거의 비어 있어서 Homebrew 위치를 직접 더한다.
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
-exec python3 "${0:A:h}/meeting.py" "$@"
+root="${0:A:h}"
+# 목소리 구분(meeting voice setup)을 설치했으면 그 격리 환경의 파이썬을 쓴다. 필요한 라이브러리가 거기에만 있다.
+if [ -x "$root/.venv/bin/python" ]; then
+  exec "$root/.venv/bin/python" "$root/meeting.py" "$@"
+fi
+exec python3 "$root/meeting.py" "$@"
