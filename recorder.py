@@ -24,6 +24,10 @@ from pathlib import Path
 
 import config
 
+# sox 의 기본 버퍼(8192바이트)로는 16채널 장치를 받을 때 "buffer overrun. Data discarded" 가 나며
+# 소리 일부가 버려진다(25초에 약 20회 실측). 이 크기로 키우면 0회가 된다.
+SOX_BUFFER_BYTES = 131072
+
 TRACK_ME = "me"
 TRACK_OTHERS = "others"
 
@@ -54,7 +58,8 @@ def _record(device: str, output: Path, remix: str) -> subprocess.Popen:
     log = open(output.with_suffix(".log"), "w")
     # start_new_session: 단축키 도구가 끝나도 녹음은 계속 돌게 한다.
     return subprocess.Popen(
-        [config.SOX, "-q", "-t", "coreaudio", device, "-b", "16", str(output), "remix", remix],
+        [config.SOX, "-q", "--buffer", str(SOX_BUFFER_BYTES),
+         "-t", "coreaudio", device, "-b", "16", str(output), "remix", remix],
         stdout=log, stderr=log, start_new_session=True)
 
 

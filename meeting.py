@@ -5,6 +5,7 @@
     meeting stop      녹음 종료 + 오디오 설정 복원 + 뒤에서 전사·회의록 작성
     meeting status    지금 상태 보기
     meeting restore   오디오 설정만 평소 상태로 되돌리기 (녹음이 비정상 종료됐을 때)
+    meeting hotkey install|uninstall|status|test   전역 단축키 등록·해제 (hotkey.py 참고)
     meeting process <녹음 이름> [시작시각]   이미 있는 녹음으로 전사·회의록만 다시 만들기
                       (녹음 이름 = recordings/2026-11-30_143700 처럼 .me.flac 앞부분)
 
@@ -25,6 +26,7 @@ from pathlib import Path
 
 import audio_state
 import config
+import hotkey
 import minutes
 import recorder
 import transcribe
@@ -117,6 +119,21 @@ def status() -> int:
     print("현재 오디오:", audio_state.current())
     for label, path in (("평소 상태", config.NORMAL_STATE), ("회의 상태", config.MEETING_STATE)):
         print(f"{label}:", path.read_text().replace("\n", " ") if path.exists() else "(저장된 것 없음)")
+    print(hotkey.status())
+    return 0
+
+
+def hotkey_command(action: str) -> int:
+    actions = {"install": hotkey.install, "uninstall": hotkey.uninstall,
+               "status": hotkey.status, "test": hotkey.test}
+    if action not in actions:
+        print("사용법: meeting hotkey install|uninstall|status|test")
+        return 2
+    try:
+        print(actions[action]())
+    except hotkey.HotkeyError as error:
+        print(error)
+        return 1
     return 0
 
 
@@ -138,6 +155,8 @@ def main(argv: list[str]) -> int:
         return status()
     if command == "restore":
         return restore()
+    if command == "hotkey":
+        return hotkey_command(argv[2] if len(argv) > 2 else "status")
     if command == "process" and len(argv) >= 3:
         base = Path(argv[2]).resolve()
         if len(argv) > 3:

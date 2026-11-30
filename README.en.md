@@ -53,6 +53,7 @@ Then edit `config.json`.
 | `language` | Transcription language code (`ko`, `en`, ...) |
 | `minutes_command` | The AI agent command that writes the minutes (see below) |
 | `output_dir` | Folder for the minutes file |
+| `hotkey` | Global hotkey that starts and stops recording |
 
 Finally, **set the input and output device to "Default" in your call app's voice settings**. If they are pinned to a specific device, the other side will not be recorded.
 
@@ -76,13 +77,19 @@ The default language is Korean, and `minutes_prompt.md` is written in Korean. Fo
 
 ## Using a keyboard shortcut
 
-You can bind it with the built-in Shortcuts app.
+```
+./meeting hotkey install
+```
 
-1. Shortcuts → new shortcut → add the "Run Shell Script" action
-2. Enter `<install path>/meeting toggle`
-3. In the shortcut details, choose "Add Keyboard Shortcut"
+This builds a small background helper and registers it to launch at login. From then on, one key press in any app starts and stops the recording.
 
-The first time it runs, macOS may ask for microphone access. Allow it.
+- The default is `ctrl+opt+cmd+r`. Change `hotkey` in `config.json` and run `./meeting hotkey install` again.
+- Allowed keys: modifiers `ctrl` `opt` `cmd` `shift`, plus `a`-`z`, `0`-`9`, `f1`-`f19`
+- A global hotkey wins over an app's own shortcut. If you pick `cmd+shift+r`, for example, your browser's hard reload stops working.
+- Left and right modifier keys are not told apart.
+- The first time you record, macOS asks whether "DiscordRecorderHotkey" may use the microphone. Allow it.
+- No Accessibility permission is needed. The helper receives no key presses other than the registered combination.
+- To remove it: `./meeting hotkey uninstall`
 
 ## Commands
 
@@ -90,6 +97,7 @@ The first time it runs, macOS may ask for microphone access. Allow it.
 |---|---|
 | `./meeting toggle` | Starts if not recording; otherwise stops and writes the minutes |
 | `./meeting status` | Shows readiness, recording state, and saved audio states |
+| `./meeting hotkey install` / `uninstall` / `status` / `test` | Registers, removes, or checks the global hotkey |
 | `./meeting restore` | Restores the normal audio settings only (after an abnormal exit) |
 | `./meeting process recordings/<name>` | Rebuilds the transcript and minutes from an existing recording |
 
@@ -110,6 +118,7 @@ The first time it runs, macOS may ask for microphone access. Allow it.
 | `audio_state.py` | Saves, switches, and restores the normal and meeting audio states |
 | `audioctl.swift` | Changes default devices and creates the bundled output device (CoreAudio) |
 | `recorder.py` | Records two files with sox |
+| `hotkey.swift` / `hotkey.py` | The global hotkey helper and its installer |
 | `transcribe.py` | whisper.cpp transcription and time-ordered merge |
 | `minutes.py` | Writes the minutes with the configured AI agent command |
 | `config.py` | Defaults and `config.json` loading |

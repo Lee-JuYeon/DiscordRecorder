@@ -53,6 +53,7 @@ cd DiscordRecorder
 | `language` | 전사 언어 코드 (`ko`, `en` 등) |
 | `minutes_command` | 회의록을 쓸 AI 에이전트 명령 (아래 참고) |
 | `output_dir` | 회의록 md를 둘 폴더 |
+| `hotkey` | 녹음 시작/종료 전역 단축키 |
 
 마지막으로 **통화 앱의 음성 설정에서 입력·출력 장치를 "Default(기본값)"로** 둡니다. 특정 장치로 고정돼 있으면 상대 목소리가 녹음되지 않습니다.
 
@@ -74,13 +75,19 @@ cd DiscordRecorder
 
 ## 단축키로 쓰기
 
-맥 기본 "단축어" 앱으로 연결할 수 있습니다.
+```
+./meeting hotkey install
+```
 
-1. 단축어 앱 → 새 단축어 → "셸 스크립트 실행" 동작 추가
-2. 내용에 `<설치한 경로>/meeting toggle` 입력
-3. 단축어 세부사항에서 "키보드 단축키 추가"
+이 명령이 작은 백그라운드 도우미를 빌드하고, 로그인할 때마다 자동으로 뜨도록 등록합니다. 그다음부터는 어느 앱에서든 단축키 한 번으로 녹음을 시작하고 끝냅니다.
 
-처음 실행할 때 맥이 마이크 접근을 물으면 허용해야 합니다.
+- 기본 단축키는 `ctrl+opt+cmd+r`입니다. `config.json`의 `hotkey`를 고친 뒤 `./meeting hotkey install`을 다시 실행하면 바뀝니다.
+- 쓸 수 있는 키: 보조키 `ctrl` `opt` `cmd` `shift`, 그리고 `a`-`z`, `0`-`9`, `f1`-`f19`
+- 전역 단축키는 앱 자체의 단축키보다 먼저 잡힙니다. 예를 들어 `cmd+shift+r`로 정하면 브라우저의 강력 새로고침이 동작하지 않게 됩니다.
+- 왼쪽·오른쪽 보조키는 구분하지 않습니다.
+- 처음 녹음할 때 macOS가 "DiscordRecorderHotkey"의 마이크 접근을 물으면 허용합니다.
+- 접근성 권한은 필요 없습니다. 등록한 조합 외의 키 입력은 받지 않습니다.
+- 해제: `./meeting hotkey uninstall`
 
 ## 명령
 
@@ -88,6 +95,7 @@ cd DiscordRecorder
 |---|---|
 | `./meeting toggle` | 녹음 중이 아니면 시작, 녹음 중이면 끝내고 회의록 작성 |
 | `./meeting status` | 준비 상태, 녹음 여부, 저장된 오디오 상태 보기 |
+| `./meeting hotkey install` / `uninstall` / `status` / `test` | 전역 단축키 등록·해제·확인 |
 | `./meeting restore` | 오디오 설정만 평소 상태로 되돌리기 (비정상 종료 뒤) |
 | `./meeting process recordings/<이름>` | 이미 있는 녹음으로 전사·회의록 다시 만들기 |
 
@@ -112,6 +120,7 @@ cd DiscordRecorder
 | `audio_state.py` | 평소/회의 오디오 상태 저장·전환·복원 |
 | `audioctl.swift` | 기본 장치 변경과 묶음 출력 장치 생성 (CoreAudio) |
 | `recorder.py` | sox로 두 파일 녹음 |
+| `hotkey.swift` / `hotkey.py` | 전역 단축키 도우미와 그 설치 |
 | `transcribe.py` | whisper.cpp 전사와 시간순 합치기 |
 | `minutes.py` | 설정된 AI 에이전트 명령으로 회의록 작성 |
 | `config.py` | 기본 설정과 `config.json` 읽기 |
