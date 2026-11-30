@@ -46,7 +46,7 @@ _DEFAULTS = {
     "minutes_command": _DEFAULT_MINUTES_COMMAND,
     # 완성된 회의록 md 를 둘 폴더
     "output_dir": "~/Desktop",
-    # 녹음 시작/종료 전역 단축키. `meeting hotkey install` 로 등록한다.
+    # 녹음 시작/종료 전역 단축키. `meeting install` 로 등록한다.
     # 보조키: ctrl, opt, cmd, shift / 키: a-z, 0-9, f1-f19
     "hotkey": "ctrl+opt+cmd+r",
 }
@@ -106,6 +106,16 @@ RECORDINGS_DIR = ROOT / "recordings"  # 녹음 원본과 중간 파일
 NORMAL_STATE = STATE_DIR / "normal.json"    # 회의 전(평소) 기본 입력·출력
 MEETING_STATE = STATE_DIR / "meeting.json"  # 회의 중 기본 입력·출력
 SESSION = STATE_DIR / "session.json"        # 이 파일이 있으면 "녹음 중"
+PROCESSING = STATE_DIR / "processing.json"  # 이 파일이 있으면 "전사·회의록 작성 중"
+RESULT = STATE_DIR / "result.json"          # 마지막 작성 결과 (성공 여부, 안내문, 회의록 경로)
+RESULT_SEEN = STATE_DIR / "result.seen"     # 메뉴 막대 앱이 "결과를 확인했다"고 남기는 표시
+LOCK = STATE_DIR / "lock"                   # 시작·종료가 동시에 두 번 돌지 않게 잡는 잠금 파일
+# 위 상태 파일들은 메뉴 막대 앱(menubar/MeetingPhase.swift)이 상태를 아는 유일한 통로다. 이름을 바꾸면 그쪽도 바꾼다.
+
+# 시작·종료를 귀로 알 수 있게 내는 맥 기본 효과음. 맥 알림은 권한·집중 모드에 따라 안 뜰 수 있어서 소리를 함께 쓴다.
+SOUND_START = "/System/Library/Sounds/Tink.aiff"   # 짧은 소리여야 한다. 이 소리가 끝난 뒤에 녹음이 시작된다.
+SOUND_STOP = "/System/Library/Sounds/Bottle.aiff"
+SOUND_ERROR = "/System/Library/Sounds/Basso.aiff"
 
 
 def missing_requirements() -> list[str]:

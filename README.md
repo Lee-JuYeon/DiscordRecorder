@@ -73,21 +73,44 @@ cd DiscordRecorder
 - 다른 에이전트를 쓸 때는 그 도구가 표준 입력을 지시문으로 받는 방식을 확인해서 적습니다.
 - 준비가 됐는지는 `./meeting status`가 알려줍니다.
 
-## 단축키로 쓰기
+## 메뉴 막대 앱과 단축키
 
 ```
-./meeting hotkey install
+./meeting install
 ```
 
-이 명령이 작은 백그라운드 도우미를 빌드하고, 로그인할 때마다 자동으로 뜨도록 등록합니다. 그다음부터는 어느 앱에서든 단축키 한 번으로 녹음을 시작하고 끝냅니다.
+이 명령이 작은 메뉴 막대 앱을 빌드하고, 로그인할 때마다 자동으로 뜨도록 등록합니다.
 
-- 기본 단축키는 `ctrl+opt+cmd+r`입니다. `config.json`의 `hotkey`를 고친 뒤 `./meeting hotkey install`을 다시 실행하면 바뀝니다.
+**단축키:** 어느 앱에서든 단축키 한 번으로 녹음을 시작하고 끝냅니다. 기본값은 `ctrl+opt+cmd+r`입니다.
+
+**메뉴 막대 아이콘:** 지금 상태를 보여 줍니다.
+
+| 아이콘 | 상태 |
+|---|---|
+| 흰 원 | 대기 중 |
+| 빨간 원, 깜빡임 | 녹음 중 |
+| 점 세 개 | 전사·회의록 작성 중 |
+| 초록 체크 | 회의록 완성 (메뉴를 열면 대기로 돌아감) |
+| 주황 경고 | 실패했거나 확인할 점이 있음 |
+
+**아이콘을 누르면** 다음이 나옵니다.
+
+- 지금 상태 한 줄: 녹음 경과 시간, 또는 작업 단계(`작업 중 (2/3): 상대 목소리 전사`)
+- 녹음 시작 / 종료
+- 마지막 회의록 열기, 회의록 폴더 열기, 녹음 폴더 열기
+- 설정: 현재 값(이름, 마이크, 단축키, 회의록 에이전트, 저장 폴더) 보기와 설정 파일 열기
+
+시작·종료·실패 때는 효과음도 납니다. 맥 알림은 권한과 집중 모드에 따라 안 뜰 수 있어서 보조로만 씁니다.
+
+알아둘 점:
+
+- 단축키를 바꾸려면 `config.json`의 `hotkey`를 고친 뒤 `./meeting install`을 다시 실행합니다.
 - 쓸 수 있는 키: 보조키 `ctrl` `opt` `cmd` `shift`, 그리고 `a`-`z`, `0`-`9`, `f1`-`f19`
 - 전역 단축키는 앱 자체의 단축키보다 먼저 잡힙니다. 예를 들어 `cmd+shift+r`로 정하면 브라우저의 강력 새로고침이 동작하지 않게 됩니다.
 - 왼쪽·오른쪽 보조키는 구분하지 않습니다.
-- 처음 녹음할 때 macOS가 "DiscordRecorderHotkey"의 마이크 접근을 물으면 허용합니다.
+- 처음 녹음할 때 macOS가 "DiscordRecorder"의 마이크 접근을 물으면 허용합니다. 앱을 다시 빌드하면(`./meeting install`) 다시 물을 수 있습니다.
 - 접근성 권한은 필요 없습니다. 등록한 조합 외의 키 입력은 받지 않습니다.
-- 해제: `./meeting hotkey uninstall`
+- 해제: `./meeting uninstall`
 
 ## 명령
 
@@ -95,7 +118,8 @@ cd DiscordRecorder
 |---|---|
 | `./meeting toggle` | 녹음 중이 아니면 시작, 녹음 중이면 끝내고 회의록 작성 |
 | `./meeting status` | 준비 상태, 녹음 여부, 저장된 오디오 상태 보기 |
-| `./meeting hotkey install` / `uninstall` / `status` / `test` | 전역 단축키 등록·해제·확인 |
+| `./meeting install` / `uninstall` | 메뉴 막대 앱(단축키 + 상태 아이콘) 설치·해제 |
+| `./meeting press` | 단축키를 누른 것과 같은 신호 보내기 (설치 확인용) |
 | `./meeting restore` | 오디오 설정만 평소 상태로 되돌리기 (비정상 종료 뒤) |
 | `./meeting process recordings/<이름>` | 이미 있는 녹음으로 전사·회의록 다시 만들기 |
 
@@ -120,7 +144,8 @@ cd DiscordRecorder
 | `audio_state.py` | 평소/회의 오디오 상태 저장·전환·복원 |
 | `audioctl.swift` | 기본 장치 변경과 묶음 출력 장치 생성 (CoreAudio) |
 | `recorder.py` | sox로 두 파일 녹음 |
-| `hotkey.swift` / `hotkey.py` | 전역 단축키 도우미와 그 설치 |
+| `menubar/` | 메뉴 막대 앱 소스 (단축키, 상태 아이콘, 메뉴) |
+| `menubar.py` | 메뉴 막대 앱 빌드와 로그인 항목 등록 |
 | `transcribe.py` | whisper.cpp 전사와 시간순 합치기 |
 | `minutes.py` | 설정된 AI 에이전트 명령으로 회의록 작성 |
 | `config.py` | 기본 설정과 `config.json` 읽기 |

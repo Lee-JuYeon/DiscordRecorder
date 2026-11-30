@@ -75,21 +75,46 @@ The default language is Korean, and `minutes_prompt.md` is written in Korean. Fo
 - For another agent, check how that tool takes a prompt on standard input.
 - `./meeting status` tells you whether the command was found.
 
-## Using a keyboard shortcut
+## Menu bar app and hotkey
 
 ```
-./meeting hotkey install
+./meeting install
 ```
 
-This builds a small background helper and registers it to launch at login. From then on, one key press in any app starts and stops the recording.
+This builds a small menu bar app and registers it to launch at login.
 
-- The default is `ctrl+opt+cmd+r`. Change `hotkey` in `config.json` and run `./meeting hotkey install` again.
+**Hotkey:** one key press in any app starts and stops the recording. The default is `ctrl+opt+cmd+r`.
+
+**Menu bar icon:** shows the current state.
+
+| Icon | State |
+|---|---|
+| White circle | Idle |
+| Red circle, blinking | Recording |
+| Three dots | Transcribing or writing the minutes |
+| Green check | Minutes ready (returns to idle once you open the menu) |
+| Orange warning | Failed, or something needs your attention |
+
+**Clicking the icon** shows:
+
+- One status line: elapsed recording time, or the current step (`작업 중 (2/3): 상대 목소리 전사`)
+- Start / stop recording
+- Open the last minutes, the minutes folder, or the recordings folder
+- Settings: current values (name, microphone, hotkey, minutes agent, output folder) and a link to the config file
+
+A sound also plays on start, stop, and failure. macOS notifications are only a secondary signal, because they can be silenced by permissions or Focus.
+
+The menu text is in Korean.
+
+Notes:
+
+- To change the hotkey, edit `hotkey` in `config.json` and run `./meeting install` again.
 - Allowed keys: modifiers `ctrl` `opt` `cmd` `shift`, plus `a`-`z`, `0`-`9`, `f1`-`f19`
 - A global hotkey wins over an app's own shortcut. If you pick `cmd+shift+r`, for example, your browser's hard reload stops working.
 - Left and right modifier keys are not told apart.
-- The first time you record, macOS asks whether "DiscordRecorderHotkey" may use the microphone. Allow it.
-- No Accessibility permission is needed. The helper receives no key presses other than the registered combination.
-- To remove it: `./meeting hotkey uninstall`
+- The first time you record, macOS asks whether "DiscordRecorder" may use the microphone. Allow it. It may ask again after a rebuild (`./meeting install`).
+- No Accessibility permission is needed. The app receives no key presses other than the registered combination.
+- To remove it: `./meeting uninstall`
 
 ## Commands
 
@@ -97,7 +122,8 @@ This builds a small background helper and registers it to launch at login. From 
 |---|---|
 | `./meeting toggle` | Starts if not recording; otherwise stops and writes the minutes |
 | `./meeting status` | Shows readiness, recording state, and saved audio states |
-| `./meeting hotkey install` / `uninstall` / `status` / `test` | Registers, removes, or checks the global hotkey |
+| `./meeting install` / `uninstall` | Installs or removes the menu bar app (hotkey + status icon) |
+| `./meeting press` | Sends the same signal as pressing the hotkey (to check the install) |
 | `./meeting restore` | Restores the normal audio settings only (after an abnormal exit) |
 | `./meeting process recordings/<name>` | Rebuilds the transcript and minutes from an existing recording |
 
@@ -118,7 +144,8 @@ This builds a small background helper and registers it to launch at login. From 
 | `audio_state.py` | Saves, switches, and restores the normal and meeting audio states |
 | `audioctl.swift` | Changes default devices and creates the bundled output device (CoreAudio) |
 | `recorder.py` | Records two files with sox |
-| `hotkey.swift` / `hotkey.py` | The global hotkey helper and its installer |
+| `menubar/` | Menu bar app source (hotkey, status icon, menu) |
+| `menubar.py` | Builds the menu bar app and registers it as a login item |
 | `transcribe.py` | whisper.cpp transcription and time-ordered merge |
 | `minutes.py` | Writes the minutes with the configured AI agent command |
 | `config.py` | Defaults and `config.json` loading |

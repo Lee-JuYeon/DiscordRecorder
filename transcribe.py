@@ -48,10 +48,11 @@ def _whisper(wav: Path) -> list[dict]:
     return segments
 
 
-def transcribe(base: Path) -> tuple[list[dict], list[str]]:
+def transcribe(base: Path, on_step=lambda speaker: None) -> tuple[list[dict], list[str]]:
     """(발언 목록, 경고 목록)을 돌려준다. 발언 = {speaker, start_ms, end_ms, text}.
 
     base 는 녹음 파일 이름의 공통 앞부분이다 (recorder.track_path 참고).
+    on_step 은 한 사람 몫의 전사를 시작할 때마다 그 이름으로 불린다 (진행 상황 표시용).
     """
     work = base.parent / f"{base.name}.work"  # 중간 파일(wav, json)을 두는 곳
     work.mkdir(exist_ok=True)
@@ -60,6 +61,7 @@ def transcribe(base: Path) -> tuple[list[dict], list[str]]:
     utterances: list[dict] = []
     warnings: list[str] = []
     for track, speaker in tracks:
+        on_step(speaker)
         audio = recorder.track_path(base, track)
         if not audio.exists():
             warnings.append(f"'{speaker}' 쪽 녹음 파일이 없습니다.")

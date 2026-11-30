@@ -1,24 +1,24 @@
-// hotkey — 전역 단축키를 누르면 `meeting toggle` 을 실행하는 작은 백그라운드 앱.
+// 메뉴 막대 앱의 시작점.
 //
-// [왜 필요한가]
+// 하는 일은 두 가지다.
+//   1) 전역 단축키를 누르면 `meeting toggle` 실행 (녹음 시작 / 종료)
+//   2) 메뉴 막대에 상태 아이콘과 메뉴 표시 (StatusIndicator.swift, StatusMenu.swift)
+// 로그인할 때 자동으로 뜬다(LaunchAgent). 등록은 `meeting install` (menubar.py) 이 한다.
+//
+// [왜 "단축어" 앱을 안 쓰는가]
 // 맥의 "단축어" 앱은 단축어 생성과 키 지정을 명령줄로 할 수 없어서 설치를 자동화할 수 없다.
-// 이 앱은 로그인할 때 자동으로 떠서(LaunchAgent) 단축키 하나만 지켜본다. 화면에는 아무것도 띄우지 않는다.
-//
-// [전체 흐름에서의 위치]
-// `meeting hotkey install` (hotkey.py) 이 이 파일을 .app 으로 빌드하고 LaunchAgent 로 등록한다.
-// 단축키를 누르면 → 이 앱이 `meeting toggle` 실행 → 녹음 시작 또는 종료.
 //
 // [왜 실행 파일 하나가 아니라 .app 인가]
 // 녹음은 마이크 권한이 필요하고, macOS 는 권한을 "처음 실행을 시작한 앱"에 묻는다.
-// 단축키로 시작하면 그 앱이 바로 이 도우미다. Info.plist 에 마이크 사용 이유가 적힌 .app 이어야
-// 권한 창이 제대로 뜬다. (Info.plist 는 hotkey.py 가 만든다.)
+// 단축키나 메뉴로 시작하면 그 앱이 바로 이 앱이다. Info.plist 에 마이크 사용 이유가 적힌 .app 이어야
+// 권한 창이 제대로 뜬다. (Info.plist 는 menubar.py 가 만든다.)
 //
 // [접근성 권한이 필요 없는 이유]
 // 키 입력을 엿보는 방식(이벤트 탭)이 아니라, 시스템에 "이 조합을 누르면 알려 달라"고 등록하는
 // Carbon RegisterEventHotKey 를 쓴다. 등록한 조합 말고는 어떤 키 입력도 받지 않는다.
 //
-// 실행: hotkey <단축키> <meeting 실행 파일 경로>      예) hotkey ctrl+opt+cmd+r /path/to/meeting
-// 시험: kill -USR1 <pid> 를 보내면 단축키를 누른 것과 똑같이 동작한다.
+// 실행: DiscordRecorder <단축키> <meeting 실행 파일 경로>   예) DiscordRecorder ctrl+opt+cmd+r /path/to/meeting
+// 시험: kill -USR1 <pid> 를 보내면 단축키를 누른 것과 똑같이 동작한다 (`meeting press`).
 
 import AppKit
 import Carbon.HIToolbox
@@ -73,23 +73,16 @@ func parseHotkey(_ text: String) -> (keyCode: UInt32, modifiers: UInt32) {
 }
 
 let arguments = CommandLine.arguments
-guard arguments.count == 3 else { fail("사용법: hotkey <단축키> <meeting 실행 파일 경로>") }
+guard arguments.count == 3 else { fail("사용법: DiscordRecorder <단축키> <meeting 실행 파일 경로>") }
 let hotkey = parseHotkey(arguments[1])
-let meetingPath = arguments[2]
+let meeting = MeetingCommand(path: arguments[2])
 
-/// 단축키가 눌릴 때마다 호출된다. toggle 은 금방 끝나므로(전사는 따로 뒤에서 돈다) 끝날 때까지 기다리지 않는다.
+/// 단축키가 눌릴 때마다 호출된다. 같은 순간에 두 번 눌려도 meeting 쪽 잠금이 하나만 통과시킨다.
 func runToggle() {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: meetingPath)
-    process.arguments = ["toggle"]
-    do {
-        try process.run()
-    } catch {
-        FileHandle.standardError.write("meeting 실행 실패: \(error)\n".data(using: .utf8)!)
-    }
+    meeting.start(["toggle"])
 }
 
-// Dock 과 메뉴 막대에 나타나지 않는 백그라운드 앱으로 실행한다.
+// Dock 에 나타나지 않는 앱으로 실행한다. 메뉴 막대 아이콘만 보인다.
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 
@@ -113,5 +106,9 @@ signal(SIGUSR1, SIG_IGN)
 let signalSource = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
 signalSource.setEventHandler { runToggle() }
 signalSource.resume()
+
+// 전역 변수로 잡아 두어야 앱이 도는 동안 메뉴와 아이콘이 사라지지 않는다.
+let statusMenu = StatusMenu(command: meeting)
+let indicator = StatusIndicator(stateDirectory: meeting.stateDirectory, menu: statusMenu.menu)
 
 app.run()
