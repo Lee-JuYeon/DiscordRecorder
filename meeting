@@ -1,0 +1,5 @@
+#!/bin/zsh
+# 단축키·터미널 어디서 실행해도 meeting.py 를 돌리는 얇은 실행 파일.
+# 단축키 도구는 PATH 가 거의 비어 있어서 Homebrew 위치를 직접 더한다.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+exec python3 "${0:A:h}/meeting.py" "$@"

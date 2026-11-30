@@ -1,0 +1,9 @@
+{
+  "my_name": "나",
+  "others_name": "상대",
+  "mic_name": "",
+  "loopback_name": "BlackHole 2ch",
+  "language": "ko",
+  "minutes_command": "claude -p --tools \"\" --strict-mcp-config --no-session-persistence --system-prompt \"You write meeting minutes. Output only the requested markdown. Do not use tools.\"",
+  "output_dir": "~/Desktop"
+}
