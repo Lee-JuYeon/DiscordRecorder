@@ -54,6 +54,7 @@ Then edit `config.json`.
 | `minutes_command` | The AI agent command that writes the minutes (see below) |
 | `output_dir` | Folder for the minutes file |
 | `hotkey` | Global hotkey that starts and stops recording |
+| `keep_recordings_days` | Days to keep the recordings. Older ones are deleted automatically. `0` keeps them forever |
 
 Finally, **set the input and output device to "Default" in your call app's voice settings**. If they are pinned to a specific device, the other side will not be recorded.
 
@@ -134,7 +135,7 @@ Notes:
 - **On speakers, the other side's voice also reaches your microphone**, so the same words can be transcribed twice. Use earphones or a headset.
 - **The volume keys do not work on the bundled output device.** Adjust the volume inside the call app during the meeting.
 - **Nobody else sees a recording indicator.** Tell the participants before you record. Consent may be legally required where you live.
-- Recordings accumulate in `recordings/`. Delete them yourself when you no longer need them.
+- Recordings stay in `recordings/` and are deleted automatically once they are older than `keep_recordings_days` (30 by default), the next time minutes are written. The minutes files are never deleted.
 
 ## Files
 

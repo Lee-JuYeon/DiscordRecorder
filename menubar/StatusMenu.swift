@@ -84,6 +84,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         submenu.addItem(label("단축키: \(info.hotkey)"))
         submenu.addItem(label("회의록 에이전트: \(shorten(info.minutesCommand, limit: 44))"))
         submenu.addItem(label("회의록 폴더: \(shorten(info.outputDir))"))
+        submenu.addItem(label(info.keepRecordingsDays > 0 ? "녹음 보관: \(info.keepRecordingsDays)일" : "녹음 보관: 지우지 않음"))
         submenu.addItem(.separator())
         submenu.addItem(action("설정 파일 열기…", #selector(openConfig)))
         submenu.addItem(label("단축키를 바꾼 뒤에는 ./meeting install 을 다시 실행"))

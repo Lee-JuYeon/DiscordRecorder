@@ -38,6 +38,7 @@ import config
 import menubar
 import minutes
 import recorder
+import retention
 import transcribe
 
 
@@ -154,6 +155,7 @@ def process(base: Path, started_at: datetime) -> int:
 
     output = config.OUTPUT_DIR / f"회의록_{started_at:%Y-%m-%d_%H%M}.md"
     output.write_text(document)
+    retention.delete_old_recordings()  # 회의록을 무사히 저장한 뒤에만 오래된 녹음을 정리한다
     if warnings:
         _finish(False, "회의록을 만들었지만 확인할 점이 있습니다: " + " / ".join(warnings), output)
     else:
@@ -191,6 +193,7 @@ def info() -> int:
         "minutes_command": shlex.join(config.MINUTES_COMMAND),
         "output_dir": str(config.OUTPUT_DIR),
         "recordings_dir": str(config.RECORDINGS_DIR),
+        "keep_recordings_days": config.KEEP_RECORDINGS_DAYS,
         "config_path": str(config.USER_CONFIG),
         "missing": config.missing_requirements(),
     }, ensure_ascii=False))

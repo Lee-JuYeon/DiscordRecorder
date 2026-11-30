@@ -46,6 +46,8 @@ _DEFAULTS = {
     "minutes_command": _DEFAULT_MINUTES_COMMAND,
     # 완성된 회의록 md 를 둘 폴더
     "output_dir": "~/Desktop",
+    # 녹음 원본을 며칠 동안 남겨 둘지. 이 날수가 지난 녹음은 다음 회의록을 만들 때 지운다. 0 이면 지우지 않는다.
+    "keep_recordings_days": 30,
     # 녹음 시작/종료 전역 단축키. `meeting install` 로 등록한다.
     # 보조키: ctrl, opt, cmd, shift / 키: a-z, 0-9, f1-f19
     "hotkey": "ctrl+opt+cmd+r",
@@ -84,6 +86,7 @@ VAD_MODEL = Path(_values["vad_model"]).expanduser()
 MINUTES_COMMAND: list[str] = shlex.split(_values["minutes_command"])
 OUTPUT_DIR = Path(_values["output_dir"]).expanduser()
 HOTKEY: str = _values["hotkey"]
+KEEP_RECORDINGS_DAYS: int = int(_values["keep_recordings_days"])
 
 # ── 실행 파일 ─────────────────────────────────────────────────────────
 AUDIOCTL = ROOT / "bin" / "audioctl"   # audioctl.swift 를 빌드한 것 (setup.sh)

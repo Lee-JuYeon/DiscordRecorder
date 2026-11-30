@@ -6,5 +6,6 @@
   "language": "ko",
   "minutes_command": "claude -p --tools \"\" --strict-mcp-config --no-session-persistence --system-prompt \"You write meeting minutes. Output only the requested markdown. Do not use tools.\"",
   "output_dir": "~/Desktop",
-  "hotkey": "ctrl+opt+cmd+r"
+  "hotkey": "ctrl+opt+cmd+r",
+  "keep_recordings_days": 30
 }

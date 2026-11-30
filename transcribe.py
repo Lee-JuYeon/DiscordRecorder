@@ -54,7 +54,7 @@ def transcribe(base: Path, on_step=lambda speaker: None) -> tuple[list[dict], li
     base 는 녹음 파일 이름의 공통 앞부분이다 (recorder.track_path 참고).
     on_step 은 한 사람 몫의 전사를 시작할 때마다 그 이름으로 불린다 (진행 상황 표시용).
     """
-    work = base.parent / f"{base.name}.work"  # 중간 파일(wav, json)을 두는 곳
+    work = base.parent / f"{base.name}.work"  # 전사 결과(json)를 두는 곳. 전사용 wav 는 쓰고 바로 지운다
     work.mkdir(exist_ok=True)
     tracks = ((recorder.TRACK_ME, config.MY_NAME), (recorder.TRACK_OTHERS, config.OTHERS_NAME))
 
@@ -68,11 +68,16 @@ def transcribe(base: Path, on_step=lambda speaker: None) -> tuple[list[dict], li
             continue
         wav = work / f"{track}.wav"
         _to_wav(audio, wav)
-        if peak_db(wav) < config.SILENT_TRACK_DB:
-            warnings.append(f"'{speaker}' 쪽 소리가 거의 녹음되지 않았습니다. 장치 연결을 확인하세요.")
-            continue
-        for segment in _whisper(wav):
-            utterances.append({"speaker": speaker, **segment})
+        try:
+            if peak_db(wav) < config.SILENT_TRACK_DB:
+                warnings.append(f"'{speaker}' 쪽 소리가 거의 녹음되지 않았습니다. 장치 연결을 확인하세요.")
+                continue
+            for segment in _whisper(wav):
+                utterances.append({"speaker": speaker, **segment})
+        finally:
+            # 전사용 wav 는 원본 flac 보다 크고, 원본에서 언제든 다시 만들 수 있으므로 바로 지운다.
+            # 전사 결과(json)는 작아서 남겨 둔다.
+            wav.unlink(missing_ok=True)
 
     utterances.sort(key=lambda u: u["start_ms"])
     return _join_same_speaker(utterances), warnings
