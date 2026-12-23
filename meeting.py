@@ -38,6 +38,7 @@ import config
 import menubar
 import recorder
 import retention
+import speakers
 import transcribe
 import voices
 
@@ -105,6 +106,7 @@ def _speaker_legend() -> str:
         return f"{mine}, **{config.OTHERS_NAME}** = 나머지 참석자 전원(구분 안 됨)"
     names = ", ".join(f"**{name}**" for name in config.SPEAKERS)
     return (f"{mine}, {names} = 목소리 견본과 비교한 자동 추정(틀릴 수 있음), "
+            f"**{speakers.ESTIMATE_MARK}** = 견본과 충분히 닮지 않아 목소리 높낮이로만 붙인 이름(더 자주 틀림), "
             f"**{config.OTHERS_NAME}** = 누구인지 판단하지 못한 발언")
 
 

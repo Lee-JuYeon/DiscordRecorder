@@ -77,7 +77,8 @@ Things to know:
 
 - **It is an automatic guess.** On a broadcast conversation between one man and one woman, 44 of 45 utterances were labelled correctly. Expect more mistakes between people with similar voices.
 - A span where two people talk at once is assigned to one of them.
-- An utterance that is not close enough to anyone stays as the generic "others" name. Speech from unregistered people ends up there too.
+- Short replies ("yes", "got it") that are too brief to compare against a voice sample are told apart by **voice pitch** instead, and the name gets a `(추정)` ("estimated") suffix. Measured on a 99-minute three-person meeting, about 95% of names assigned this way were correct. It does not work between people whose voices are similar in pitch; those utterances stay as the generic "others" name.
+- Anything still undecided stays as the generic "others" name. Speech from unregistered people either ends up there or gets the `(추정)` label of a registered person with a similar pitch.
 - The transcript header says the names are an automatic guess from voice samples.
 - Voice samples are stored in `voices/` and are not committed to git. Tell people before you register their voice.
 
