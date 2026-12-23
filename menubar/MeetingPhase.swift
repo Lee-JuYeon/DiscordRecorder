@@ -2,7 +2,7 @@
 //
 // 녹음과 전사는 다른 프로세스(meeting.py)가 하므로, 이 앱은 그쪽이 남기는 파일만 본다.
 //   session.json     있으면 녹음 중           (recorder.py 가 만들고 지운다)
-//   processing.json  있으면 전사·회의록 작성 중 (meeting.py 가 만들고 지운다. 단계 이름이 들어 있다)
+//   processing.json  있으면 전사 중 (meeting.py 가 만들고 지운다. 단계 이름이 들어 있다)
 //   result.json      마지막 작성 결과         (meeting.py 가 만든다)
 //   result.seen      결과를 이미 확인했다는 표시 (이 앱이 만든다. 새 결과가 나오면 meeting.py 가 지운다)
 // 파일로 주고받기 때문에 이 앱이 꺼져 있어도 녹음은 그대로 돌고, 다시 켜면 표시가 바로 맞는다.
@@ -40,8 +40,8 @@ enum MeetingPhase {
         return .idle
     }
 
-    /// 마지막으로 만들어진 회의록 파일 경로. 확인 여부와 상관없이 돌려준다.
-    static func lastMinutesPath(in stateDirectory: URL) -> String? {
+    /// 마지막으로 만들어진 전사본 파일 경로. 확인 여부와 상관없이 돌려준다.
+    static func lastTranscriptPath(in stateDirectory: URL) -> String? {
         guard let data = try? Data(contentsOf: stateDirectory.appendingPathComponent("result.json")),
               let result = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let path = result["path"] as? String,

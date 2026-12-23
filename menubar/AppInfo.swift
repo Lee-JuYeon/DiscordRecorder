@@ -10,7 +10,6 @@ struct AppInfo: Decodable {
     let micName: String
     let loopbackName: String
     let hotkey: String
-    let minutesCommand: String
     let outputDir: String
     let recordingsDir: String
     let keepRecordingsDays: Int  // 0 이면 지우지 않는다
@@ -20,7 +19,7 @@ struct AppInfo: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case myName = "my_name", micName = "mic_name", loopbackName = "loopback_name", hotkey
-        case minutesCommand = "minutes_command", outputDir = "output_dir"
+        case outputDir = "output_dir"
         case recordingsDir = "recordings_dir", keepRecordingsDays = "keep_recordings_days"
         case configPath = "config_path", missing, speakers
     }

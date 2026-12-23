@@ -1,10 +1,10 @@
 // StatusMenu — 메뉴 막대 아이콘을 눌렀을 때 나오는 메뉴.
 //
-//   (지금 상태 한 줄: 대기 중 / 녹음 중 03:12 / 작업 중 (2/3): 상대 목소리 전사 / 회의록 완성)
+//   (지금 상태 한 줄: 대기 중 / 녹음 중 03:12 / 작업 중 (2/3): 상대 목소리 전사 / 전사본 완성)
 //   녹음 시작 또는 녹음 종료
 //   ─────────
-//   마지막 회의록 열기
-//   회의록 폴더 열기
+//   마지막 전사본 열기
+//   전사본 폴더 열기
 //   녹음 폴더 열기
 //   ─────────
 //   설정 ▸ (현재 값 보기, 설정 파일 열기)
@@ -44,11 +44,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(action(isRecording ? "녹음 종료" + hotkeyHint : "녹음 시작" + hotkeyHint, #selector(toggle)))
 
         menu.addItem(.separator())
-        let last = action("마지막 회의록 열기", #selector(openLastMinutes))
-        last.isEnabled = MeetingPhase.lastMinutesPath(in: command.stateDirectory) != nil
+        let last = action("마지막 전사본 열기", #selector(openLastTranscript))
+        last.isEnabled = MeetingPhase.lastTranscriptPath(in: command.stateDirectory) != nil
         menu.addItem(last)
         if let info = info {
-            menu.addItem(action("회의록 폴더 열기 — \(shorten(info.outputDir))", #selector(openOutputDirectory)))
+            menu.addItem(action("전사본 폴더 열기 — \(shorten(info.outputDir))", #selector(openOutputDirectory)))
             menu.addItem(action("녹음 폴더 열기", #selector(openRecordingsDirectory)))
             menu.addItem(.separator())
             menu.addItem(settingsItem(info))
@@ -71,7 +71,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             return [total > 0 ? "작업 중 (\(index)/\(total)): \(step)" : "작업 중: \(step)"]
         case .finished(let ok, let message):
             // 긴 안내문은 메뉴 폭을 넘기지 않게 여러 줄로 나눈다.
-            return [ok ? "✓ 회의록 완성" : "⚠ 확인 필요"] + (ok ? [] : wrap(message, width: 44))
+            return [ok ? "✓ 전사본 완성" : "⚠ 확인 필요"] + (ok ? [] : wrap(message, width: 44))
         }
     }
 
@@ -82,8 +82,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         submenu.addItem(label("마이크: \(info.micName.isEmpty ? "(그때의 기본 입력)" : info.micName)"))
         submenu.addItem(label("가상 장치: \(info.loopbackName)"))
         submenu.addItem(label("단축키: \(info.hotkey)"))
-        submenu.addItem(label("회의록 에이전트: \(shorten(info.minutesCommand, limit: 44))"))
-        submenu.addItem(label("회의록 폴더: \(shorten(info.outputDir))"))
+        submenu.addItem(label("전사본 폴더: \(shorten(info.outputDir))"))
         submenu.addItem(label("목소리 구분: " + (info.speakers.isEmpty ? "등록 없음" : info.speakers.joined(separator: ", "))))
         submenu.addItem(label(info.keepRecordingsDays > 0 ? "녹음 보관: \(info.keepRecordingsDays)일" : "녹음 보관: 지우지 않음"))
         submenu.addItem(.separator())
@@ -130,8 +129,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggle() { command.start(["toggle"]) }
 
-    @objc private func openLastMinutes() {
-        guard let path = MeetingPhase.lastMinutesPath(in: command.stateDirectory) else { return }
+    @objc private func openLastTranscript() {
+        guard let path = MeetingPhase.lastTranscriptPath(in: command.stateDirectory) else { return }
         NSWorkspace.shared.open(URL(fileURLWithPath: path))
     }
 

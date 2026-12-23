@@ -110,7 +110,7 @@ def _join_same_speaker(utterances: list[dict], max_gap_ms: int = 2000, max_lengt
     """같은 사람이 끊지 않고 이어 말한 문장들을 한 덩어리로 묶는다. 읽기 쉽게 하려는 것뿐이다.
 
     한 덩어리는 max_length_ms 를 넘기지 않는다. 길게 혼자 말할 때도 시각 표시가 30초마다는 남아야
-    회의록의 근거 시각으로 원문을 찾아갈 수 있다.
+    전사본의 시각으로 원문을 찾아갈 수 있다.
     """
     joined: list[dict] = []
     for u in utterances:

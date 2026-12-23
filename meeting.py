@@ -1,23 +1,23 @@
-"""회의 녹음 → 전사 → 회의록 작성을 한 번에 돌리는 명령.
+"""회의 녹음 → 전사를 한 번에 돌리는 명령.
 
-    meeting toggle     녹음 중이 아니면 시작, 녹음 중이면 끝내고 회의록까지 만든다 (단축키가 부르는 명령)
+    meeting toggle     녹음 중이 아니면 시작, 녹음 중이면 끝내고 전사본까지 만든다 (단축키가 부르는 명령)
     meeting start      녹음 시작
-    meeting stop       녹음 종료 + 오디오 설정 복원 + 뒤에서 전사·회의록 작성
+    meeting stop       녹음 종료 + 오디오 설정 복원 + 뒤에서 전사
     meeting status     지금 상태 보기
     meeting restore    오디오 설정만 평소 상태로 되돌리기 (녹음이 비정상 종료됐을 때)
     meeting install    메뉴 막대 앱 설치 (전역 단축키 + 상태 아이콘). uninstall 로 해제 (menubar.py 참고)
     meeting press      단축키를 누른 것과 같은 신호 보내기 (설치 확인용)
     meeting voice setup|add|list|remove   '상대' 쪽을 사람별로 나누기 위한 목소리 견본 관리 (voices.py 참고)
     meeting info       현재 설정을 JSON 으로 출력 (메뉴 막대 앱이 읽는다)
-    meeting process <녹음 이름> [시작시각]   이미 있는 녹음으로 전사·회의록만 다시 만들기
+    meeting process <녹음 이름> [시작시각]   이미 있는 녹음으로 전사본만 다시 만들기
                        (녹음 이름 = recordings/2026-11-30_143700 처럼 .me.flac 앞부분)
 
 [전체 흐름]
 start : 평소 오디오 상태 저장 → 회의 상태로 전환 → 녹음 시작
 stop  : 녹음 종료 → 평소 상태로 복원 → process 를 뒤에서 실행
-process: 두 줄 전사 → 시간순 합치기 → AI 에이전트로 회의록 작성 → output_dir 에 md 저장
+process: 두 줄 전사 → 시간순 합치기 → output_dir 에 md 저장
 
-전사와 회의록 작성은 몇 분에서 십몇 분이 걸려서 stop 과 분리해 뒤에서 돌린다.
+전사는 몇 분에서 십몇 분이 걸려서 stop 과 분리해 뒤에서 돌린다.
 
 [진행 상황을 알리는 세 가지 길]
 - 효과음: 시작(Tink)·종료(Bottle)·실패(Basso). 권한이 필요 없어 항상 들린다.
@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import fcntl
 import json
-import shlex
 import subprocess
 import sys
 from datetime import datetime
@@ -37,7 +36,6 @@ from pathlib import Path
 import audio_state
 import config
 import menubar
-import minutes
 import recorder
 import retention
 import transcribe
@@ -91,7 +89,7 @@ def stop() -> int:
     # 작성 중 표시를 여기서 먼저 만든다. process 가 뜨기까지의 틈에 메뉴 막대 표시가 깜빡 사라지지 않게 한다.
     _progress(0, "준비 중")
     play(config.SOUND_STOP)
-    notify("녹음 종료. 전사와 회의록 작성을 시작합니다." + (" " + " ".join(problems) if problems else ""))
+    notify("녹음 종료. 전사를 시작합니다." + (" " + " ".join(problems) if problems else ""))
 
     with open(session["base"] + ".process.log", "w") as log_file:
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "process",
@@ -101,7 +99,7 @@ def stop() -> int:
 
 
 def _speaker_legend() -> str:
-    """회의록 머리말에 넣는 화자 표시 설명. 읽는 사람이 이름을 얼마나 믿어도 되는지 알 수 있게 한다."""
+    """전사본 머리말에 넣는 화자 표시 설명. 읽는 사람이 이름을 얼마나 믿어도 되는지 알 수 있게 한다."""
     mine = f"**{config.MY_NAME}** = 내 마이크"
     if not config.SPEAKERS:
         return f"{mine}, **{config.OTHERS_NAME}** = 나머지 참석자 전원(구분 안 됨)"
@@ -120,8 +118,8 @@ def _finish(ok: bool, message: str, path: Path | None = None) -> None:
     notify(message)
 
 
-# 작업 단계 수: 내 목소리 전사, 상대 목소리 전사, 회의록 작성
-PROCESS_STEPS = 3
+# 작업 단계 수: 내 목소리 전사, 상대 목소리 전사
+PROCESS_STEPS = 2
 
 
 def _progress(index: int, step: str) -> None:
@@ -142,19 +140,9 @@ def process(base: Path, started_at: datetime) -> int:
         return 1
     transcript = transcribe.to_markdown(utterances)
 
-    if utterances:
-        _progress(PROCESS_STEPS, f"회의록 작성 ({config.MINUTES_COMMAND[0]})")
-        try:
-            body = minutes.write_minutes(transcript)
-        except minutes.MinutesError as error:
-            body = "## 회의록 작성 실패\n" + str(error) + "\n\n아래 전사 원문은 정상입니다. `meeting process` 로 다시 만들 수 있습니다."
-            warnings.append("회의록 작성에 실패해 전사 원문만 저장했습니다.")
-    else:
-        body = "## 회의록 없음\n전사된 말소리가 없습니다."
-
     duration_min = (utterances[-1]["end_ms"] // 60000 + 1) if utterances else 0
     header = [
-        f"# 회의록 {started_at:%Y-%m-%d}",
+        f"# 전사본 {started_at:%Y-%m-%d}",
         "",
         f"- 시작: {started_at:%Y-%m-%d %H:%M}",
         f"- 길이: 약 {duration_min}분",
@@ -163,15 +151,15 @@ def process(base: Path, started_at: datetime) -> int:
     ]
     if warnings:
         header += ["", "> ⚠️ " + " / ".join(warnings)]
-    document = "\n".join(header) + "\n\n" + body + "\n\n---\n\n## 전사 원문\n\n" + (transcript or "(없음)") + "\n"
+    document = "\n".join(header) + "\n\n## 전사 원문\n\n" + (transcript or "(전사된 말소리가 없습니다)") + "\n"
 
-    output = config.OUTPUT_DIR / f"회의록_{started_at:%Y-%m-%d_%H%M}.md"
+    output = config.OUTPUT_DIR / f"전사본_{started_at:%Y-%m-%d_%H%M}.md"
     output.write_text(document)
-    retention.delete_old_recordings()  # 회의록을 무사히 저장한 뒤에만 오래된 녹음을 정리한다
+    retention.delete_old_recordings()  # 전사본을 무사히 저장한 뒤에만 오래된 녹음을 정리한다
     if warnings:
-        _finish(False, "회의록을 만들었지만 확인할 점이 있습니다: " + " / ".join(warnings), output)
+        _finish(False, "전사본을 만들었지만 확인할 점이 있습니다: " + " / ".join(warnings), output)
     else:
-        _finish(True, f"회의록 완성: {output}", output)
+        _finish(True, f"전사본 완성: {output}", output)
     return 0
 
 
@@ -222,7 +210,6 @@ def info() -> int:
         "mic_name": config.MIC_NAME,
         "loopback_name": config.LOOPBACK_NAME,
         "hotkey": config.HOTKEY,
-        "minutes_command": shlex.join(config.MINUTES_COMMAND),
         "output_dir": str(config.OUTPUT_DIR),
         "recordings_dir": str(config.RECORDINGS_DIR),
         "keep_recordings_days": config.KEEP_RECORDINGS_DAYS,

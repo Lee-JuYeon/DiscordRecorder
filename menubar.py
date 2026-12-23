@@ -48,7 +48,7 @@ def build() -> None:
         "CFBundleVersion": "1",
         "LSUIElement": True,  # Dock 에 나타나지 않고 메뉴 막대 아이콘만 보인다
         # 마이크 권한 창에 표시되는 문장. 이 항목이 없으면 macOS 가 권한을 묻지 않고 녹음을 막는다.
-        "NSMicrophoneUsageDescription": "Records your microphone and call audio for meeting minutes.",
+        "NSMicrophoneUsageDescription": "Records your microphone and call audio for meeting transcripts.",
     }
     with open(APP / "Contents" / "Info.plist", "wb") as file:
         plistlib.dump(info, file)
